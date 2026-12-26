@@ -4,7 +4,7 @@
 - `migrations/0001_init.sql` — schema, RLS, credit-ledger functions.
 - `seed.sql` — placeholder voice catalog + remote-config rows.
 - `functions/` — Deno Edge Functions (see below).
-- `config.toml` — local Supabase config.
+- `config.jsonc` — local Supabase config (CLI 3.x format).
 
 ## Prerequisites
 - Docker (running) for the local stack.
