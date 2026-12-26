@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Kotlin
+.kotlin/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Android / local
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.apks
+*.xapk
+*.keystore
+!debug.keystore
+
+# macOS
+.DS_Store
+
+# Project-specific (don't commit the original APK or tool state)
+Speech+AI+*.xapk
+.commandcode/
