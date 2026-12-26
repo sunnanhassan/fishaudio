@@ -1,0 +1,14 @@
+# Local Supabase config (project_id is a placeholder; change after `supabase init`/link)
+project_id = "fishaudio"
+
+[functions]
+verify_jwt = true
+
+[auth]
+enable_signup = true
+
+[storage]
+enabled = true
+
+[db]
+port = 54322
