@@ -14,6 +14,7 @@ import com.voicecloner.celebritycloner.platform.defaultSupabaseAnonKey
 import com.voicecloner.celebritycloner.platform.defaultSupabaseBaseUrl
 import com.voicecloner.celebritycloner.ui.navigation.Navigator
 import com.voicecloner.celebritycloner.platform.createKeyValueStore
+import com.voicecloner.celebritycloner.platform.createNetworkMonitor
 import com.voicecloner.celebritycloner.ui.screens.CreditsViewModel
 import com.voicecloner.celebritycloner.ui.screens.HomeViewModel
 import com.voicecloner.celebritycloner.ui.screens.LibraryViewModel
@@ -40,6 +41,7 @@ val appModule: Module = module {
     single { ApiClient(get(), get(), get()) }
     single { RealtimeClient(get(), get(), get()) }
     single { createKeyValueStore() }
+    single { createNetworkMonitor() }
     single { AuthRepository(get(), get(), get()) }
     single { VoiceRepository(get()) }
     single { JobRepository(get()) }

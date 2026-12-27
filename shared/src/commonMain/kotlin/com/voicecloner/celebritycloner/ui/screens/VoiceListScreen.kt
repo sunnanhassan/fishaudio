@@ -1,5 +1,6 @@
-﻿package com.voicecloner.celebritycloner.ui.screens
+package com.voicecloner.celebritycloner.ui.screens
 
+import com.voicecloner.celebritycloner.ui.components.LocalReconnects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +88,7 @@ fun VoiceListScreen(onOpenVoice: (Route.VoiceDetail) -> Unit) {
     DisposableEffect(Unit) { onDispose { player.stop() } }
 
     // Re-runs on every query/category change; the delay debounces typing and cancels stale loads.
-    LaunchedEffect(search, category) {
+    LaunchedEffect(search, category, LocalReconnects.current) {
         delay(300)
         vm.load(search, category)
     }

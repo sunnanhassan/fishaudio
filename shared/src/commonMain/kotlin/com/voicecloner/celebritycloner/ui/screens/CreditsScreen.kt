@@ -1,5 +1,6 @@
 package com.voicecloner.celebritycloner.ui.screens
 
+import com.voicecloner.celebritycloner.ui.components.LocalReconnects
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,7 +56,7 @@ fun CreditsScreen() {
     val claim by vm.claim.collectAsState()
     val error by vm.error.collectAsState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(LocalReconnects.current) { vm.load() }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Credits", style = MaterialTheme.typography.headlineLarge)

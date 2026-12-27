@@ -1,6 +1,16 @@
 ﻿package com.voicecloner.celebritycloner
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.voicecloner.celebritycloner.platform.NetworkMonitor
+import com.voicecloner.celebritycloner.platform.PlatformBackHandler
+import com.voicecloner.celebritycloner.ui.components.LocalReconnects
+import com.voicecloner.celebritycloner.ui.components.OfflineBanner
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -71,7 +81,7 @@ fun App(onExit: () -> Unit = {}) {
                 }
                 OnboardingScreen(vm, onExitApp = onExit)
             }
-            else -> MainScaffold(navigator = navigator, route = route)
+            else -> MainScaffold(navigator = navigator, route = route, stackSize = backStack.size, onExit = onExit)
         }
     } }
 }
@@ -87,12 +97,30 @@ private val tabs = listOf(
 )
 
 @Composable
-private fun MainScaffold(navigator: Navigator, route: Route) {
+private fun MainScaffold(navigator: Navigator, route: Route, stackSize: Int, onExit: () -> Unit) {
+    // Pushed screen: pop. Other tab: go Home. Home: leave the app.
+    PlatformBackHandler {
+        when {
+            stackSize > 1 -> navigator.pop()
+            route != Route.Home -> navigator.resetTo(Route.Home)
+            else -> onExit()
+        }
+    }
+
+    val network = koinInject<NetworkMonitor>()
+    val online by network.isOnline.collectAsState()
+    var reconnects by remember { mutableIntStateOf(0) }
+    var wasOnline by remember { mutableStateOf(online) }
+    LaunchedEffect(online) {
+        if (online && !wasOnline) reconnects++
+        wasOnline = online
+    }
+
     Scaffold(
         topBar = {
             if (!route.isTab) {
                 Surface {
-                    Row(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().statusBarsPadding()) {
                         IconButton(onClick = { navigator.pop() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
@@ -115,7 +143,9 @@ private fun MainScaffold(navigator: Navigator, route: Route) {
             }
         },
     ) { padding ->
-        Box(Modifier.padding(padding)) {
+        Column(Modifier.padding(padding)) {
+          OfflineBanner(visible = !online)
+          CompositionLocalProvider(LocalReconnects provides reconnects) {
             when (route) {
                 is Route.Home -> HomeScreen(onNavigate = navigator::go)
                 is Route.VoiceList -> VoiceListScreen(onOpenVoice = navigator::navigate)
@@ -132,6 +162,7 @@ private fun MainScaffold(navigator: Navigator, route: Route) {
                 )
                 else -> Unit
             }
+          }
         }
     }
 }

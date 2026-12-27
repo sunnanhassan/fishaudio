@@ -25,7 +25,7 @@ private val DarkColors = darkColorScheme(
 fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = DarkColors,
-        typography = AppTypography,
+        typography = appTypography(),
         shapes = AppShapes,
         content = content,
     )

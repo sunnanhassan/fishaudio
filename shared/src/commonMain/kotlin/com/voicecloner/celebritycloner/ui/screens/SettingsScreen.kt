@@ -1,5 +1,6 @@
-﻿package com.voicecloner.celebritycloner.ui.screens
+package com.voicecloner.celebritycloner.ui.screens
 
+import com.voicecloner.celebritycloner.ui.components.LocalReconnects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -57,7 +58,7 @@ fun SettingsScreen(onOpenCredits: () -> Unit, onOpenPaywall: () -> Unit) {
     val profile by vm.profile.collectAsState()
     val uri = LocalUriHandler.current
     val clipboard = LocalClipboardManager.current
-    LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(LocalReconnects.current) { vm.load() }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Settings", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)

@@ -1,5 +1,6 @@
 package com.voicecloner.celebritycloner.ui.screens
 
+import com.voicecloner.celebritycloner.ui.components.LocalReconnects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,7 +92,7 @@ fun LibraryScreen() {
     var query by remember { mutableStateOf("") }
     DisposableEffect(Unit) { onDispose { player.stop() } }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(LocalReconnects.current) {
         vm.load()
         realtime.jobUpdates().collect { vm.load() }
     }

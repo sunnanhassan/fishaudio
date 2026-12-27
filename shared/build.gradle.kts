@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -22,6 +23,7 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.materialIconsExtended)
             implementation(compose.ui)
+            implementation(compose.components.resources)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.koin.core)
@@ -43,14 +45,37 @@ kotlin {
     }
 }
 
+// Server settings live in the git-ignored local.properties, never in source.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
+// Env vars (SUPABASE_URL, SUPABASE_ANONKEY) let CI build without a local.properties file.
+fun requiredProp(name: String): String =
+    (localProps.getProperty(name) ?: System.getenv(name.replace('.', '_').uppercase()))?.takeIf { it.isNotBlank() }
+        ?: throw GradleException(
+            "Missing '$name' in local.properties. Add e.g.\n" +
+                "supabase.url=http://<your-pc-lan-ip>:54321\n" +
+                "supabase.anonKey=<publishable key from `supabase status`>",
+        )
+
 android {
     namespace = "com.voicecloner.celebritycloner.shared"
     compileSdk = 35
     defaultConfig {
         minSdk = 24
+        buildConfigField("String", "SUPABASE_URL", "\"${requiredProp("supabase.url")}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${requiredProp("supabase.anonKey")}\"")
+    }
+    buildFeatures {
+        buildConfig = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.voicecloner.celebritycloner.resources"
 }

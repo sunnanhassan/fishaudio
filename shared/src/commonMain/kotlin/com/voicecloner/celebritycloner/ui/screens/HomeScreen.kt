@@ -1,5 +1,6 @@
-﻿package com.voicecloner.celebritycloner.ui.screens
+package com.voicecloner.celebritycloner.ui.screens
 
+import com.voicecloner.celebritycloner.ui.components.LocalReconnects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +65,7 @@ class HomeViewModel(private val creditRepo: CreditRepository) {
 fun HomeScreen(onNavigate: (Route) -> Unit) {
     val vm = koinInject<HomeViewModel>()
     val profile by vm.profile.collectAsState()
-    LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(LocalReconnects.current) { vm.load() }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -1,7 +1,7 @@
 package com.voicecloner.celebritycloner.platform
 
-// 10.0.2.2 reaches the host's local Supabase stack from the Android emulator.
-// For a physical device, use your machine's LAN IP. Replace the key with the
-// one from `supabase status` (or your hosted project's publishable key).
-actual val defaultSupabaseBaseUrl: String = "http://10.0.2.2:54321"
-actual val defaultSupabaseAnonKey: String = "sb_publishable_ACJWlzQHlYj0kEguHvfOxg_3BJgxAaH"
+import com.voicecloner.celebritycloner.shared.BuildConfig
+
+// Values come from local.properties (supabase.url, supabase.anonKey); see shared/build.gradle.kts.
+actual val defaultSupabaseBaseUrl: String = BuildConfig.SUPABASE_URL
+actual val defaultSupabaseAnonKey: String = BuildConfig.SUPABASE_ANON_KEY

@@ -17,6 +17,9 @@ import com.voicecloner.celebritycloner.data.remote.models.SyncPremiumResponse
 import com.voicecloner.celebritycloner.data.remote.models.TtsResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpSend
+import io.ktor.client.plugins.plugin
+import io.ktor.http.HttpHeaders
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -45,6 +48,28 @@ class ApiClient(
     private val rest = "${config.baseUrl}/rest/v1"
     private val auth = "${config.baseUrl}/auth/v1"
     private val functions = "${config.baseUrl}/functions/v1"
+
+    /**
+     * Called on a 401 with the token that failed. Returns true when a fresh session is in place.
+     * Set by AuthRepository (it owns refresh logic; this avoids a circular dependency).
+     */
+    var onUnauthorized: (suspend (failedToken: String?) -> Boolean)? = null
+
+    init {
+        // Expired access token: refresh once and replay the request. The replay's result is returned
+        // as-is, so a second 401 surfaces as an error instead of looping. Auth endpoints are skipped.
+        client.plugin(HttpSend).intercept { request ->
+            val call = execute(request)
+            val recover = onUnauthorized
+            if (call.response.status.value != 401 || recover == null || request.url.buildString().startsWith(auth)) {
+                return@intercept call
+            }
+            val failed = request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
+            if (!recover(failed)) return@intercept call
+            session.accessToken?.let { request.headers[HttpHeaders.Authorization] = "Bearer $it" }
+            execute(request)
+        }
+    }
 
     private fun HttpRequestBuilder.headers(json: Boolean = true) {
         header("apikey", config.anonKey)
