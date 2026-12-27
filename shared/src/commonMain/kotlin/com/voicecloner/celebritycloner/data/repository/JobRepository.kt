@@ -10,6 +10,8 @@ import com.voicecloner.celebritycloner.domain.apiCall
 class JobRepository(private val api: ApiClient) {
     suspend fun getJob(jobId: String): ApiResult<JobModel?> = apiCall { api.getJob(jobId) }
 
+    suspend fun listJobs(): ApiResult<List<JobModel>> = apiCall { api.listJobs() }
+
     suspend fun tts(text: String, voiceId: Long?): ApiResult<TtsResponse> =
         apiCall { api.tts(text, voiceId) }
 

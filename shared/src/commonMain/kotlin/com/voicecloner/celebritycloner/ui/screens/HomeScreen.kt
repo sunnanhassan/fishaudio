@@ -1,8 +1,6 @@
 package com.voicecloner.celebritycloner.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,87 +8,79 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.voicecloner.celebritycloner.ui.theme.ColorPrimary
-import com.voicecloner.celebritycloner.ui.theme.ColorPrimaryCyan
-import com.voicecloner.celebritycloner.ui.theme.ColorSurface
-import com.voicecloner.celebritycloner.ui.theme.ColorTextSecondary
-import com.voicecloner.celebritycloner.ui.theme.ColorWarning
+import com.voicecloner.celebritycloner.data.remote.models.Celebrity
+import com.voicecloner.celebritycloner.data.repository.VoiceRepository
+import com.voicecloner.celebritycloner.domain.ApiResult
+import com.voicecloner.celebritycloner.ui.UiState
+import com.voicecloner.celebritycloner.ui.components.EmptyView
+import com.voicecloner.celebritycloner.ui.components.ErrorView
+import com.voicecloner.celebritycloner.ui.components.LoadingView
+import com.voicecloner.celebritycloner.ui.components.VoiceCard
+import com.voicecloner.celebritycloner.ui.navigation.Route
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+
+class HomeViewModel(private val voiceRepo: VoiceRepository) {
+    private val _state = MutableStateFlow<UiState<List<Celebrity>>>(UiState.Loading)
+    val state: StateFlow<UiState<List<Celebrity>>> = _state
+
+    suspend fun load() {
+        _state.value = UiState.Loading
+        _state.value = when (val r = voiceRepo.celebrities()) {
+            is ApiResult.Success -> UiState.Content(r.data)
+            is ApiResult.Error -> UiState.Error(r.message)
+        }
+    }
+}
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
-        Text("Speech AI", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.onBackground)
+fun HomeScreen(onNavigate: (Route) -> Unit) {
+    val vm = koinInject<HomeViewModel>()
+    val state by vm.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { vm.load() }
+
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("Speech AI", style = MaterialTheme.typography.displayLarge)
         Spacer(Modifier.height(4.dp))
-        Text(
-            "Clone voices & turn text into speech.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = ColorTextSecondary,
-        )
-        Spacer(Modifier.height(24.dp))
-        HeroCard()
+        Text("Clone voices & turn text into speech.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(16.dp))
-        Text("Recent voices", style = MaterialTheme.typography.titleLarge)
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(onClick = { onNavigate(Route.Tts) }) { Text("TTS") }
+            FilledTonalButton(onClick = { onNavigate(Route.Clone) }) { Text("Clone") }
+            FilledTonalButton(onClick = { onNavigate(Route.Library) }) { Text("Library") }
+            FilledTonalButton(onClick = { onNavigate(Route.Credits) }) { Text("Credits") }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Text("Voices", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        VoiceRow("Sample Voice", "English · TTS")
-    }
-}
 
-@Composable
-private fun HeroCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = ColorSurface),
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(160.dp)
-                .background(Brush.linearGradient(listOf(ColorPrimary, ColorPrimaryCyan)))
-                .padding(20.dp),
-            contentAlignment = Alignment.BottomStart,
-        ) {
-            Column {
-                Text("Create a custom voice", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = { /* clone flow in Phase 3 */ }) {
-                    Text("Start cloning", fontWeight = FontWeight.SemiBold)
+        when (val s = state) {
+            is UiState.Loading -> LoadingView()
+            is UiState.Error -> ErrorView(s.message) { scope.launch { vm.load() } }
+            is UiState.Content ->
+                if (s.data.isEmpty()) EmptyView("No voices yet")
+                else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(s.data, key = { it.id ?: it.name ?: "" }) { voice ->
+                        VoiceCard(voice) { onNavigate(Route.VoiceDetail(voice.id ?: 0L, voice.name ?: "")) }
+                    }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun VoiceRow(name: String, meta: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(ColorWarning),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(name.take(1).uppercase(), fontWeight = FontWeight.Bold)
-        }
-        Column {
-            Text(name, style = MaterialTheme.typography.titleMedium)
-            Text(meta, style = MaterialTheme.typography.bodyMedium, color = ColorTextSecondary)
         }
     }
 }

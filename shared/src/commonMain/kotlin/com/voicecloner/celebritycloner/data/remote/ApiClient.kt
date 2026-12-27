@@ -90,6 +90,14 @@ class ApiClient(
             parameter("limit", "1")
         }.decode<List<JobModel>>().firstOrNull()
 
+    suspend fun listJobs(): List<JobModel> =
+        client.get("$rest/jobs") {
+            headers(json = false)
+            parameter("select", "*")
+            parameter("order", "created_at.desc")
+            parameter("limit", "50")
+        }.decode()
+
     suspend fun getProfile(): Profile? =
         client.get("$rest/profiles") {
             headers(json = false)
