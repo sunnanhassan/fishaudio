@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -26,13 +27,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.voicecloner.celebritycloner.ui.navigation.Navigator
 import com.voicecloner.celebritycloner.ui.navigation.Route
 import com.voicecloner.celebritycloner.ui.navigation.isTab
-import com.voicecloner.celebritycloner.ui.screens.AuthScreen
+import androidx.compose.runtime.remember
+import com.voicecloner.celebritycloner.data.repository.AuthRepository
+import com.voicecloner.celebritycloner.data.repository.JobRepository
+import com.voicecloner.celebritycloner.domain.ApiResult
+import com.voicecloner.celebritycloner.ui.screens.onboarding.OnboardingScreen
+import com.voicecloner.celebritycloner.ui.screens.onboarding.OnboardingViewModel
 import com.voicecloner.celebritycloner.ui.screens.CloneScreen
 import com.voicecloner.celebritycloner.ui.screens.ConfigHost
 import com.voicecloner.celebritycloner.ui.screens.CreditsScreen
 import com.voicecloner.celebritycloner.ui.screens.HomeScreen
 import com.voicecloner.celebritycloner.ui.screens.LibraryScreen
-import com.voicecloner.celebritycloner.ui.screens.OnboardingScreen
 import com.voicecloner.celebritycloner.ui.screens.PaywallScreen
 import com.voicecloner.celebritycloner.ui.screens.SettingsScreen
 import com.voicecloner.celebritycloner.ui.screens.SplashScreen
@@ -44,8 +49,9 @@ import com.voicecloner.celebritycloner.ui.theme.AppTheme
 import org.koin.compose.koinInject
 
 @Composable
-fun App() {
-    AppTheme {
+fun App(onExit: () -> Unit = {}) {
+    // Surface supplies the default (white) content color to every screen.
+    AppTheme { Surface(color = MaterialTheme.colorScheme.background) {
         val navigator = koinInject<Navigator>()
         val backStack by navigator.backStack.collectAsState()
         val route = backStack.last()
@@ -54,11 +60,20 @@ fun App() {
 
         when (route) {
             is Route.Splash -> SplashScreen(onDone = navigator::resetTo)
-            is Route.Onboarding -> OnboardingScreen(onSkip = { navigator.resetTo(Route.Auth) })
-            is Route.Auth -> AuthScreen(onAuthed = { navigator.resetTo(Route.Home) })
+            is Route.Onboarding -> {
+                val authRepo = koinInject<AuthRepository>()
+                val jobRepo = koinInject<JobRepository>()
+                val vm = remember {
+                    OnboardingViewModel(
+                        synthesize = { text -> (jobRepo.tts(text, null) as? ApiResult.Success)?.data?.audioUrl },
+                        onFinished = { authRepo.hasOnboarded = true; navigator.resetTo(Route.Home) },
+                    )
+                }
+                OnboardingScreen(vm, onExitApp = onExit)
+            }
             else -> MainScaffold(navigator = navigator, route = route)
         }
-    }
+    } }
 }
 
 private data class Tab(val route: Route, val label: String, val icon: ImageVector)
@@ -112,7 +127,6 @@ private fun MainScaffold(navigator: Navigator, route: Route) {
                 is Route.Credits -> CreditsScreen()
                 is Route.Paywall -> PaywallScreen()
                 is Route.Settings -> SettingsScreen(
-                    onLogout = { navigator.resetTo(Route.Onboarding) },
                     onOpenCredits = { navigator.navigate(Route.Credits) },
                     onOpenPaywall = { navigator.navigate(Route.Paywall) },
                 )

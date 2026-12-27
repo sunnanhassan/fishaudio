@@ -50,7 +50,7 @@ fun CreditPill(credits: Int?, onClick: () -> Unit) {
     ) {
         Icon(Icons.Filled.Star, contentDescription = null, tint = ColorWarning, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(if (credits == null) "â€“ Credits" else "$credits Credits", style = MaterialTheme.typography.labelLarge)
+        Text(if (credits == null) "- Credits" else "$credits Credits", style = MaterialTheme.typography.labelLarge)
     }
 }
 

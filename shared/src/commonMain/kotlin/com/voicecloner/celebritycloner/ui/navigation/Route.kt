@@ -3,7 +3,6 @@
 sealed interface Route {
     data object Splash : Route
     data object Onboarding : Route
-    data object Auth : Route
     data object Home : Route
     data object VoiceList : Route
     data class VoiceDetail(val voiceId: Long, val name: String) : Route

@@ -13,7 +13,7 @@ import com.voicecloner.celebritycloner.data.repository.VoiceRepository
 import com.voicecloner.celebritycloner.platform.defaultSupabaseAnonKey
 import com.voicecloner.celebritycloner.platform.defaultSupabaseBaseUrl
 import com.voicecloner.celebritycloner.ui.navigation.Navigator
-import com.voicecloner.celebritycloner.ui.screens.AuthViewModel
+import com.voicecloner.celebritycloner.platform.createKeyValueStore
 import com.voicecloner.celebritycloner.ui.screens.CreditsViewModel
 import com.voicecloner.celebritycloner.ui.screens.HomeViewModel
 import com.voicecloner.celebritycloner.ui.screens.LibraryViewModel
@@ -39,14 +39,14 @@ val appModule: Module = module {
     single { createHttpClient() }
     single { ApiClient(get(), get(), get()) }
     single { RealtimeClient(get(), get(), get()) }
-    single { AuthRepository(get(), get()) }
+    single { createKeyValueStore() }
+    single { AuthRepository(get(), get(), get()) }
     single { VoiceRepository(get()) }
     single { JobRepository(get()) }
     single { CreditRepository(get()) }
     single { ConfigRepository(get()) }
 
     single { Navigator() }
-    factory { AuthViewModel(get()) }
     factory { HomeViewModel(get()) }
     factory { VoiceListViewModel(get()) }
     factory { TtsViewModel(get(), get(), get()) }

@@ -53,18 +53,19 @@ class ApiClient(
     }
 
     // ---- Auth (GoTrue REST) ----
-    suspend fun login(email: String, password: String): AuthSession =
-        client.post("$auth/token?grant_type=password") {
-            header("apikey", config.anonKey)
-            contentType(ContentType.Application.Json)
-            setBody(mapOf("email" to email, "password" to password))
-        }.decode()
-
-    suspend fun signUp(email: String, password: String): AuthSession =
+    // No email/password: GoTrue creates an anonymous user (needs enable_anonymous_sign_ins).
+    suspend fun signInAnonymously(): AuthSession =
         client.post("$auth/signup") {
             header("apikey", config.anonKey)
             contentType(ContentType.Application.Json)
-            setBody(mapOf("email" to email, "password" to password))
+            setBody(buildJsonObject {})
+        }.decode()
+
+    suspend fun refreshSession(refreshToken: String): AuthSession =
+        client.post("$auth/token?grant_type=refresh_token") {
+            header("apikey", config.anonKey)
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("refresh_token" to refreshToken))
         }.decode()
 
     // ---- Reads (PostgREST) ----

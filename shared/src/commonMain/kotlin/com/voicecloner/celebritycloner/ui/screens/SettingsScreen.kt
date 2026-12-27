@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +39,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.voicecloner.celebritycloner.data.remote.SessionManager
-import com.voicecloner.celebritycloner.data.repository.AuthRepository
 import com.voicecloner.celebritycloner.ui.theme.ColorPrimary
 import com.voicecloner.celebritycloner.ui.theme.ColorSurface
 import com.voicecloner.celebritycloner.ui.theme.ColorWarning
@@ -53,8 +51,7 @@ private const val PRIVACY_URL = "https://example.com/privacy"
 private const val CONTACT_URL = "mailto:support@example.com"
 
 @Composable
-fun SettingsScreen(onLogout: () -> Unit, onOpenCredits: () -> Unit, onOpenPaywall: () -> Unit) {
-    val authRepo = koinInject<AuthRepository>()
+fun SettingsScreen(onOpenCredits: () -> Unit, onOpenPaywall: () -> Unit) {
     val session = koinInject<SessionManager>()
     val vm = koinInject<CreditsViewModel>()
     val profile by vm.profile.collectAsState()
@@ -107,9 +104,7 @@ fun SettingsScreen(onLogout: () -> Unit, onOpenCredits: () -> Unit, onOpenPaywal
         }
 
         Spacer(Modifier.height(24.dp))
-        Button(onClick = { authRepo.logout(); onLogout() }, modifier = Modifier.fillMaxWidth()) { Text("Log out") }
-        Spacer(Modifier.height(8.dp))
-        Text("Speech AI Â· v1.0.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Speech AI · v1.0.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

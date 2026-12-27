@@ -54,7 +54,7 @@ class HomeViewModel(private val creditRepo: CreditRepository) {
     private val _profile = MutableStateFlow<Profile?>(null)
     val profile: StateFlow<Profile?> = _profile
 
-    // A failed balance fetch leaves the pill at "â€“"; tapping it opens Credits, which shows the error.
+    // A failed balance fetch leaves the pill at "-"; tapping it opens Credits, which shows the error.
     suspend fun load() {
         (creditRepo.balance() as? ApiResult.Success)?.let { _profile.value = it.data }
     }

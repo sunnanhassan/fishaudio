@@ -95,7 +95,7 @@ fun VoiceListScreen(onOpenVoice: (Route.VoiceDetail) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp)) {
         ScreenHeader("Generate Speech", "Pick a voice and create high-quality AI speech")
         Spacer(Modifier.height(12.dp))
-        AppSearchField(search, { search = it }, "Search voicesâ€¦")
+        AppSearchField(search, { search = it }, "Search voices...")
         Spacer(Modifier.height(12.dp))
         ChipRow(voiceCategories, category) { category = it }
         Spacer(Modifier.height(12.dp))
