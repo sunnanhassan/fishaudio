@@ -169,4 +169,7 @@ data class GeneralResponse(val message: String? = null)
 data class GeneralErrorResponse(
     val error: String? = null,
     val detail: String? = null,
+    val msg: String? = null,
+    val message: String? = null,
+    @SerialName("error_description") val errorDescription: String? = null,
 )

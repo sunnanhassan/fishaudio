@@ -32,7 +32,7 @@ import kotlinx.serialization.json.put
 suspend inline fun <reified T> HttpResponse.decode(): T {
     if (status.value !in 200..299) {
         val err = runCatching { body<GeneralErrorResponse>() }.getOrNull()
-        throw ApiException(status.value, err?.error ?: err?.detail ?: "HTTP ${status.value}")
+        throw ApiException(status.value, err?.error ?: err?.msg ?: err?.message ?: err?.detail ?: err?.errorDescription ?: "HTTP ${status.value}")
     }
     return body()
 }
