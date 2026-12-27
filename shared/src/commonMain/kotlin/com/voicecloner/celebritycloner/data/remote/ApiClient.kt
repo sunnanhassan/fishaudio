@@ -1,0 +1,142 @@
+package com.voicecloner.celebritycloner.data.remote
+
+import com.voicecloner.celebritycloner.data.remote.models.AuthSession
+import com.voicecloner.celebritycloner.data.remote.models.BaseConfig
+import com.voicecloner.celebritycloner.data.remote.models.CalculateCostRequest
+import com.voicecloner.celebritycloner.data.remote.models.CalculateCostResponse
+import com.voicecloner.celebritycloner.data.remote.models.Celebrity
+import com.voicecloner.celebritycloner.data.remote.models.CelebrityListRequest
+import com.voicecloner.celebritycloner.data.remote.models.CloneRequest
+import com.voicecloner.celebritycloner.data.remote.models.CloneResponse
+import com.voicecloner.celebritycloner.data.remote.models.GeneralErrorResponse
+import com.voicecloner.celebritycloner.data.remote.models.JobModel
+import com.voicecloner.celebritycloner.data.remote.models.Profile
+import com.voicecloner.celebritycloner.data.remote.models.RewardAdClaimResponse
+import com.voicecloner.celebritycloner.data.remote.models.SyncPremiumRequest
+import com.voicecloner.celebritycloner.data.remote.models.SyncPremiumResponse
+import com.voicecloner.celebritycloner.data.remote.models.TtsResponse
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+suspend inline fun <reified T> HttpResponse.decode(): T {
+    if (status.value !in 200..299) {
+        val err = runCatching { body<GeneralErrorResponse>() }.getOrNull()
+        throw ApiException(status.value, err?.error ?: err?.detail ?: "HTTP ${status.value}")
+    }
+    return body()
+}
+
+class ApiClient(
+    private val client: HttpClient,
+    private val config: SupabaseConfig,
+    private val session: SessionManager,
+) {
+    private val rest = "${config.baseUrl}/rest/v1"
+    private val auth = "${config.baseUrl}/auth/v1"
+    private val functions = "${config.baseUrl}/functions/v1"
+
+    private fun HttpRequestBuilder.headers(json: Boolean = true) {
+        header("apikey", config.anonKey)
+        session.accessToken?.let { header("Authorization", "Bearer $it") }
+        if (json) contentType(ContentType.Application.Json)
+    }
+
+    // ---- Auth (GoTrue REST) ----
+    suspend fun login(email: String, password: String): AuthSession =
+        client.post("$auth/token?grant_type=password") {
+            header("apikey", config.anonKey)
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("email" to email, "password" to password))
+        }.decode()
+
+    suspend fun signUp(email: String, password: String): AuthSession =
+        client.post("$auth/signup") {
+            header("apikey", config.anonKey)
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("email" to email, "password" to password))
+        }.decode()
+
+    // ---- Reads (PostgREST) ----
+    suspend fun listVoices(type: String, request: CelebrityListRequest = CelebrityListRequest()): List<Celebrity> {
+        val pageSize = request.pageSize ?: 50
+        val page = request.page ?: 1
+        return client.get("$rest/voices") {
+            headers(json = false)
+            parameter("select", "*")
+            parameter("type", "eq.$type")
+            request.category?.let { parameter("category", "eq.$it") }
+            request.search?.takeIf { it.isNotBlank() }?.let { parameter("searchable_text", "ilike.*$it*") }
+            parameter("limit", pageSize.toString())
+            parameter("offset", ((page - 1) * pageSize).toString())
+        }.decode()
+    }
+
+    suspend fun getJob(jobId: String): JobModel? =
+        client.get("$rest/jobs") {
+            headers(json = false)
+            parameter("select", "*")
+            parameter("id", "eq.$jobId")
+            parameter("limit", "1")
+        }.decode<List<JobModel>>().firstOrNull()
+
+    suspend fun getProfile(): Profile? =
+        client.get("$rest/profiles") {
+            headers(json = false)
+            parameter("select", "*")
+            parameter("id", "eq.${session.userId}")
+            parameter("limit", "1")
+        }.decode<List<Profile>>().firstOrNull()
+
+    // ---- Edge Functions ----
+    suspend fun calculateCost(characterCount: Int): CalculateCostResponse =
+        client.post("$functions/calculate-cost") {
+            headers()
+            setBody(CalculateCostRequest(characterCount))
+        }.decode()
+
+    suspend fun tts(text: String, voiceId: Long?): TtsResponse =
+        client.post("$functions/tts") {
+            headers()
+            setBody(
+                buildJsonObject {
+                    put("text", text)
+                    voiceId?.let { put("voice_id", it) }
+                },
+            )
+        }.decode()
+
+    suspend fun clone(name: String, referenceAudioBase64: String): CloneResponse =
+        client.post("$functions/clone") {
+            headers()
+            setBody(CloneRequest(name, referenceAudioBase64))
+        }.decode()
+
+    suspend fun rewardClaim(): RewardAdClaimResponse =
+        client.post("$functions/reward-claim") {
+            headers()
+            setBody(buildJsonObject {})
+        }.decode()
+
+    suspend fun syncPremium(rcAppUserId: String?): SyncPremiumResponse =
+        client.post("$functions/sync-premium") {
+            headers()
+            setBody(SyncPremiumRequest(rcAppUserId))
+        }.decode()
+
+    suspend fun getConfig(key: String): BaseConfig =
+        client.get("$functions/config") {
+            headers(json = false)
+            parameter("key", key)
+        }.decode()
+}
