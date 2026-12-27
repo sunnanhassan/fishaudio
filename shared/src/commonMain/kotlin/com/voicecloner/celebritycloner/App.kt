@@ -23,6 +23,7 @@ import com.voicecloner.celebritycloner.ui.navigation.Navigator
 import com.voicecloner.celebritycloner.ui.navigation.Route
 import com.voicecloner.celebritycloner.ui.screens.AuthScreen
 import com.voicecloner.celebritycloner.ui.screens.CloneScreen
+import com.voicecloner.celebritycloner.ui.screens.ConfigHost
 import com.voicecloner.celebritycloner.ui.screens.CreditsScreen
 import com.voicecloner.celebritycloner.ui.screens.HomeScreen
 import com.voicecloner.celebritycloner.ui.screens.LibraryScreen
@@ -42,6 +43,8 @@ fun App() {
         val navigator = koinInject<Navigator>()
         val backStack by navigator.backStack.collectAsState()
         val route = backStack.last()
+
+        ConfigHost()
 
         when (route) {
             is Route.Splash -> SplashScreen(onDone = navigator::resetTo)

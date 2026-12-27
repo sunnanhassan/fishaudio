@@ -10,6 +10,8 @@ import com.voicecloner.celebritycloner.data.repository.ConfigRepository
 import com.voicecloner.celebritycloner.data.repository.CreditRepository
 import com.voicecloner.celebritycloner.data.repository.JobRepository
 import com.voicecloner.celebritycloner.data.repository.VoiceRepository
+import com.voicecloner.celebritycloner.platform.defaultSupabaseAnonKey
+import com.voicecloner.celebritycloner.platform.defaultSupabaseBaseUrl
 import com.voicecloner.celebritycloner.ui.navigation.Navigator
 import com.voicecloner.celebritycloner.ui.screens.AuthViewModel
 import com.voicecloner.celebritycloner.ui.screens.CreditsViewModel
@@ -24,12 +26,10 @@ import org.koin.dsl.module
 
 data class AppConfig(val appName: String = "Speech AI")
 
-// Local dev defaults. Replace with your hosted project URL + publishable key, or read
-// from BuildConfig in Phase 3. Android emulator must use http://10.0.2.2:54321 to reach
-// the host's local stack.
+// Platform-specific defaults (Android emulator uses 10.0.2.2 to reach the host).
 private fun defaultSupabaseConfig() = SupabaseConfig(
-    baseUrl = "http://127.0.0.1:54321",
-    anonKey = "sb_publishable_ACJWlzQHlYj0kEguHvfOxg_3BJgxAaH",
+    baseUrl = defaultSupabaseBaseUrl,
+    anonKey = defaultSupabaseAnonKey,
 )
 
 val appModule: Module = module {

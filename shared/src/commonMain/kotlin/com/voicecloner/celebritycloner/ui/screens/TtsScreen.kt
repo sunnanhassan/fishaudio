@@ -31,6 +31,7 @@ import com.voicecloner.celebritycloner.data.repository.CreditRepository
 import com.voicecloner.celebritycloner.data.repository.JobRepository
 import com.voicecloner.celebritycloner.data.repository.VoiceRepository
 import com.voicecloner.celebritycloner.domain.ApiResult
+import com.voicecloner.celebritycloner.platform.createAudioPlayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -91,6 +92,7 @@ fun TtsScreen() {
 
     var text by remember { mutableStateOf("") }
     var selectedId by remember { mutableStateOf<Long?>(null) }
+    val player = remember { createAudioPlayer() }
 
     LaunchedEffect(Unit) { vm.loadVoices() }
     LaunchedEffect(text) { delay(400); vm.updateCost(text) }
@@ -137,6 +139,8 @@ fun TtsScreen() {
             Spacer(Modifier.height(16.dp))
             Text("Done! Audio URL:", style = MaterialTheme.typography.titleMedium)
             Text(url, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = { player.play(url) }, modifier = Modifier.fillMaxWidth()) { Text("Play") }
         }
     }
 }
