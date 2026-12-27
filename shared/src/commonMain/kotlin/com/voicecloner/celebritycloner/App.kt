@@ -1,13 +1,16 @@
-package com.voicecloner.celebritycloner
+﻿package com.voicecloner.celebritycloner
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -19,8 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.voicecloner.celebritycloner.ui.navigation.Navigator
 import com.voicecloner.celebritycloner.ui.navigation.Route
+import com.voicecloner.celebritycloner.ui.navigation.isTab
 import com.voicecloner.celebritycloner.ui.screens.AuthScreen
 import com.voicecloner.celebritycloner.ui.screens.CloneScreen
 import com.voicecloner.celebritycloner.ui.screens.ConfigHost
@@ -31,6 +36,7 @@ import com.voicecloner.celebritycloner.ui.screens.OnboardingScreen
 import com.voicecloner.celebritycloner.ui.screens.PaywallScreen
 import com.voicecloner.celebritycloner.ui.screens.SettingsScreen
 import com.voicecloner.celebritycloner.ui.screens.SplashScreen
+import com.voicecloner.celebritycloner.ui.screens.ToolsScreen
 import com.voicecloner.celebritycloner.ui.screens.TtsScreen
 import com.voicecloner.celebritycloner.ui.screens.VoiceDetailScreen
 import com.voicecloner.celebritycloner.ui.screens.VoiceListScreen
@@ -55,13 +61,21 @@ fun App() {
     }
 }
 
+private data class Tab(val route: Route, val label: String, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab(Route.Home, "Home", Icons.Filled.Home),
+    Tab(Route.VoiceList, "Voices", Icons.Filled.Star),
+    Tab(Route.Tts, "TTS", Icons.Filled.RecordVoiceOver),
+    Tab(Route.Tools, "Tools", Icons.Filled.GridView),
+    Tab(Route.Library, "Library", Icons.Filled.LibraryMusic),
+)
+
 @Composable
 private fun MainScaffold(navigator: Navigator, route: Route) {
-    val isTab = route is Route.Home || route is Route.VoiceList || route is Route.Settings
-
     Scaffold(
         topBar = {
-            if (!isTab) {
+            if (!route.isTab) {
                 Surface {
                     Row(Modifier.fillMaxWidth()) {
                         IconButton(onClick = { navigator.pop() }) {
@@ -72,46 +86,38 @@ private fun MainScaffold(navigator: Navigator, route: Route) {
             }
         },
         bottomBar = {
-            if (isTab) {
+            if (route.isTab) {
                 NavigationBar {
-                    NavigationBarItem(
-                        selected = route is Route.Home,
-                        onClick = { navigator.resetTo(Route.Home) },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                        label = { Text("Home") },
-                    )
-                    NavigationBarItem(
-                        selected = route is Route.VoiceList,
-                        onClick = { navigator.resetTo(Route.VoiceList) },
-                        icon = { Icon(Icons.Filled.Mic, contentDescription = null) },
-                        label = { Text("Voices") },
-                    )
-                    NavigationBarItem(
-                        selected = route is Route.Settings,
-                        onClick = { navigator.resetTo(Route.Settings) },
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                        label = { Text("Settings") },
-                    )
+                    tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = route == tab.route,
+                            onClick = { navigator.go(tab.route) },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
                 }
             }
         },
     ) { padding ->
-        val m = Modifier.padding(padding)
-        when (route) {
-            is Route.Home -> HomeScreen(onNavigate = navigator::navigate)
-            is Route.VoiceList -> VoiceListScreen(onOpenVoice = navigator::navigate)
-            is Route.VoiceDetail -> VoiceDetailScreen(name = route.name, onUseVoice = { navigator.navigate(Route.Tts) })
-            is Route.Tts -> TtsScreen()
-            is Route.Clone -> CloneScreen()
-            is Route.Library -> LibraryScreen()
-            is Route.Credits -> CreditsScreen()
-            is Route.Paywall -> PaywallScreen()
-            is Route.Settings -> SettingsScreen(
-                onLogout = { navigator.resetTo(Route.Onboarding) },
-                onOpenCredits = { navigator.navigate(Route.Credits) },
-                onOpenPaywall = { navigator.navigate(Route.Paywall) },
-            )
-            else -> Unit
+        Box(Modifier.padding(padding)) {
+            when (route) {
+                is Route.Home -> HomeScreen(onNavigate = navigator::go)
+                is Route.VoiceList -> VoiceListScreen(onOpenVoice = navigator::navigate)
+                is Route.VoiceDetail -> VoiceDetailScreen(name = route.name, onUseVoice = { navigator.go(Route.Tts) })
+                is Route.Tts -> TtsScreen()
+                is Route.Tools -> ToolsScreen()
+                is Route.Clone -> CloneScreen()
+                is Route.Library -> LibraryScreen()
+                is Route.Credits -> CreditsScreen()
+                is Route.Paywall -> PaywallScreen()
+                is Route.Settings -> SettingsScreen(
+                    onLogout = { navigator.resetTo(Route.Onboarding) },
+                    onOpenCredits = { navigator.navigate(Route.Credits) },
+                    onOpenPaywall = { navigator.navigate(Route.Paywall) },
+                )
+                else -> Unit
+            }
         }
     }
 }

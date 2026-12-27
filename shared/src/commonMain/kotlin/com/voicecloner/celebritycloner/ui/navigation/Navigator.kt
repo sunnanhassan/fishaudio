@@ -1,4 +1,4 @@
-package com.voicecloner.celebritycloner.ui.navigation
+﻿package com.voicecloner.celebritycloner.ui.navigation
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +21,11 @@ class Navigator {
         _backStack.value = listOf(route)
     }
 
+    /** Tabs replace the stack; everything else is pushed. */
+    fun go(route: Route) = if (route.isTab) resetTo(route) else navigate(route)
+
     fun pop() {
         if (_backStack.value.size > 1) _backStack.value = _backStack.value.dropLast(1)
     }
 }
+
