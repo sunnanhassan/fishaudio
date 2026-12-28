@@ -21,7 +21,11 @@ import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
 import io.ktor.http.HttpHeaders
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.patch
+import com.voicecloner.celebritycloner.data.remote.models.CreditTransaction
+import com.voicecloner.celebritycloner.data.remote.models.RewardClaimRow
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
@@ -124,6 +128,53 @@ class ApiClient(
             parameter("limit", "50")
         }.decode()
 
+    suspend fun getVoice(id: Long): Celebrity? =
+        client.get("$rest/voices") {
+            headers(json = false)
+            parameter("select", "*")
+            parameter("id", "eq.$id")
+            parameter("limit", "1")
+        }.decode<List<Celebrity>>().firstOrNull()
+
+    suspend fun renameJob(id: String, title: String) {
+        client.patch("$rest/jobs") {
+            headers()
+            parameter("id", "eq.$id")
+            setBody(buildJsonObject { put("title", title) })
+        }.decode<Unit>()
+    }
+
+    suspend fun deleteJob(id: String) {
+        client.delete("$rest/jobs") {
+            headers(json = false)
+            parameter("id", "eq.$id")
+        }.decode<Unit>()
+    }
+
+    suspend fun listTransactions(): List<CreditTransaction> =
+        client.get("$rest/credit_transactions") {
+            headers(json = false)
+            parameter("select", "id,delta,reason,created_at")
+            parameter("order", "created_at.desc")
+            parameter("limit", "30")
+        }.decode()
+
+    /** Latest reward claim, used to show the remaining cooldown when the Credits screen opens. */
+    suspend fun lastRewardClaim(): RewardClaimRow? =
+        client.get("$rest/reward_ad_claims") {
+            headers(json = false)
+            parameter("select", "next_available_at")
+            parameter("order", "created_at.desc")
+            parameter("limit", "1")
+        }.decode<List<RewardClaimRow>>().firstOrNull()
+
+    /** Raw bytes of a generated audio file (for download and share). */
+    suspend fun downloadBytes(url: String): ByteArray {
+        val response = client.get(url)
+        if (response.status.value !in 200..299) throw ApiException(response.status.value, "Download failed (HTTP ${response.status.value})")
+        return response.body()
+    }
+
     suspend fun getProfile(): Profile? =
         client.get("$rest/profiles") {
             headers(json = false)
@@ -139,13 +190,16 @@ class ApiClient(
             setBody(CalculateCostRequest(characterCount))
         }.decode()
 
-    suspend fun tts(text: String, voiceId: Long?): TtsResponse =
+    suspend fun tts(text: String, voiceId: Long?, title: String? = null, speed: Float = 1f, format: String = "mp3"): TtsResponse =
         client.post("$functions/tts") {
             headers()
             setBody(
                 buildJsonObject {
                     put("text", text)
                     voiceId?.let { put("voice_id", it) }
+                    title?.takeIf { it.isNotBlank() }?.let { put("title", it) }
+                    put("speed", speed)
+                    put("format", format)
                 },
             )
         }.decode()

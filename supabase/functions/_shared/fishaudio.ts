@@ -8,6 +8,7 @@ export interface FishTTSInput {
   language?: string;
   latency?: "normal" | "balanced" | "low";
   chunkLength?: number;
+  speed?: number; // prosody.speed, 0.5..2.0
 }
 
 export interface FishModel {
@@ -32,6 +33,7 @@ export async function tts(input: FishTTSInput): Promise<Uint8Array> {
   if (input.language) body.language = input.language;
   if (input.latency) body.latency = input.latency;
   if (input.chunkLength) body.chunk_length = input.chunkLength;
+  if (input.speed && input.speed !== 1) body.prosody = { speed: input.speed };
 
   const resp = await fetch(`${BASE}/v1/tts`, {
     method: "POST",
@@ -52,7 +54,7 @@ export async function tts(input: FishTTSInput): Promise<Uint8Array> {
 
 export async function createModel(opts: {
   title: string;
-  audio: Uint8Array;
+  audio: Uint8Array<ArrayBuffer>;
   filename?: string;
   texts?: string[];
 }): Promise<FishModel> {
@@ -61,7 +63,8 @@ export async function createModel(opts: {
   form.set("title", opts.title);
   form.set("train_mode", "fast");
   form.set("visibility", "private");
-  form.set("voices", new File([opts.audio], opts.filename ?? "reference.mp3", { type: "audio/mpeg" }));
+  // The app records 16 kHz mono WAV (a format Fish Audio lists as supported for references).
+  form.set("voices", new File([opts.audio], opts.filename ?? "reference.wav", { type: "audio/wav" }));
   if (opts.texts) form.set("texts", JSON.stringify(opts.texts));
 
   const resp = await fetch(`${BASE}/model`, {

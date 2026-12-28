@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.voicecloner.celebritycloner.domain.TtsDraft
 import com.voicecloner.celebritycloner.platform.NetworkMonitor
 import com.voicecloner.celebritycloner.platform.PlatformBackHandler
 import com.voicecloner.celebritycloner.ui.components.LocalReconnects
@@ -107,6 +108,7 @@ private fun MainScaffold(navigator: Navigator, route: Route, stackSize: Int, onE
         }
     }
 
+    val draft = koinInject<TtsDraft>()
     val network = koinInject<NetworkMonitor>()
     val online by network.isOnline.collectAsState()
     var reconnects by remember { mutableIntStateOf(0) }
@@ -149,12 +151,15 @@ private fun MainScaffold(navigator: Navigator, route: Route, stackSize: Int, onE
             when (route) {
                 is Route.Home -> HomeScreen(onNavigate = navigator::go)
                 is Route.VoiceList -> VoiceListScreen(onOpenVoice = navigator::navigate)
-                is Route.VoiceDetail -> VoiceDetailScreen(name = route.name, onUseVoice = { navigator.go(Route.Tts) })
-                is Route.Tts -> TtsScreen()
+                is Route.VoiceDetail -> VoiceDetailScreen(route.voiceId, route.name, onUseVoice = { id -> draft.pendingVoiceId = id; navigator.go(Route.Tts) })
+                is Route.Tts -> TtsScreen(onGetCredits = { navigator.navigate(Route.Credits) }, onGoPremium = { navigator.navigate(Route.Paywall) })
                 is Route.Tools -> ToolsScreen()
-                is Route.Clone -> CloneScreen()
+                is Route.Clone -> CloneScreen(
+                    onGetCredits = { navigator.navigate(Route.Credits) },
+                    onUseVoice = { id -> draft.pendingVoiceId = id; navigator.go(Route.Tts) },
+                )
                 is Route.Library -> LibraryScreen()
-                is Route.Credits -> CreditsScreen()
+                is Route.Credits -> CreditsScreen(onGoPremium = { navigator.navigate(Route.Paywall) })
                 is Route.Paywall -> PaywallScreen()
                 is Route.Settings -> SettingsScreen(
                     onOpenCredits = { navigator.navigate(Route.Credits) },

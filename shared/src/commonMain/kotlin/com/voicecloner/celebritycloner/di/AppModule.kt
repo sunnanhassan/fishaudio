@@ -13,6 +13,7 @@ import com.voicecloner.celebritycloner.data.repository.VoiceRepository
 import com.voicecloner.celebritycloner.platform.defaultSupabaseAnonKey
 import com.voicecloner.celebritycloner.platform.defaultSupabaseBaseUrl
 import com.voicecloner.celebritycloner.ui.navigation.Navigator
+import com.voicecloner.celebritycloner.domain.TtsDraft
 import com.voicecloner.celebritycloner.platform.createKeyValueStore
 import com.voicecloner.celebritycloner.platform.createNetworkMonitor
 import com.voicecloner.celebritycloner.ui.screens.CreditsViewModel
@@ -20,6 +21,10 @@ import com.voicecloner.celebritycloner.ui.screens.HomeViewModel
 import com.voicecloner.celebritycloner.ui.screens.LibraryViewModel
 import com.voicecloner.celebritycloner.ui.screens.TtsViewModel
 import com.voicecloner.celebritycloner.ui.screens.VoiceListViewModel
+import com.voicecloner.celebritycloner.ui.screens.CloneViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -43,7 +48,8 @@ val appModule: Module = module {
     single { createKeyValueStore() }
     single { createNetworkMonitor() }
     single { AuthRepository(get(), get(), get()) }
-    single { VoiceRepository(get()) }
+    single { VoiceRepository(get(), get()) }
+    single { TtsDraft() }
     single { JobRepository(get()) }
     single { CreditRepository(get()) }
     single { ConfigRepository(get()) }
@@ -51,7 +57,10 @@ val appModule: Module = module {
     single { Navigator() }
     factory { HomeViewModel(get()) }
     factory { VoiceListViewModel(get()) }
-    factory { TtsViewModel(get(), get(), get()) }
+    // Outlives screens so paid jobs (TTS, clone) finish even if the user navigates away.
+    single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+    single { TtsViewModel(get(), get(), get(), get(), get()) }
+    single { CloneViewModel(get(), get()) }
     factory { LibraryViewModel(get()) }
     factory { CreditsViewModel(get()) }
 }

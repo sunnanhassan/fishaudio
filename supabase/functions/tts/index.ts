@@ -12,7 +12,12 @@ async function handler(req: Request): Promise<Response> {
   const body = await req.json().catch(() => null);
   const text = (body?.text ?? "").toString().trim();
   if (!text) return badRequest("text is required");
+  if (text.length > 1000) return badRequest("text is longer than 1000 characters");
   const voiceId = body?.voice_id as number | undefined;
+  const title = (body?.title ?? "").toString().trim().slice(0, 80) || null;
+  const speedRaw = Number(body?.speed ?? 1);
+  if (!Number.isFinite(speedRaw) || speedRaw < 0.5 || speedRaw > 2) return badRequest("speed must be between 0.5 and 2.0");
+  const format: "mp3" | "wav" = body?.format === "wav" ? "wav" : "mp3";
 
   const service = createServiceClient();
 
@@ -41,15 +46,16 @@ async function handler(req: Request): Promise<Response> {
     user_id: user.id,
     voice_id: voiceId ?? null,
     type: "tts",
+    title,
     transcript: text,
     status: "processing",
   });
 
   try {
-    const audio = await fishTts({ text, referenceId });
-    const path = `${user.id}/${jobId}.mp3`;
+    const audio = await fishTts({ text, referenceId, speed: speedRaw, format });
+    const path = `${user.id}/${jobId}.${format}`;
     const { error: uploadErr } = await service.storage.from("audio").upload(path, audio, {
-      contentType: "audio/mpeg",
+      contentType: format === "wav" ? "audio/wav" : "audio/mpeg",
     });
     if (uploadErr) throw uploadErr;
 

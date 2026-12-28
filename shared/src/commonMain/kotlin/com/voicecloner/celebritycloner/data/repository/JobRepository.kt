@@ -12,9 +12,15 @@ class JobRepository(private val api: ApiClient) {
 
     suspend fun listJobs(): ApiResult<List<JobModel>> = apiCall { api.listJobs() }
 
-    suspend fun tts(text: String, voiceId: Long?): ApiResult<TtsResponse> =
-        apiCall { api.tts(text, voiceId) }
+    suspend fun tts(text: String, voiceId: Long?, title: String? = null, speed: Float = 1f, format: String = "mp3"): ApiResult<TtsResponse> =
+        apiCall { api.tts(text, voiceId, title, speed, format) }
 
     suspend fun clone(name: String, referenceAudioBase64: String): ApiResult<CloneResponse> =
         apiCall { api.clone(name, referenceAudioBase64) }
+
+    suspend fun rename(jobId: String, title: String): ApiResult<Unit> = apiCall { api.renameJob(jobId, title) }
+
+    suspend fun delete(jobId: String): ApiResult<Unit> = apiCall { api.deleteJob(jobId) }
+
+    suspend fun download(url: String): ApiResult<ByteArray> = apiCall { api.downloadBytes(url) }
 }

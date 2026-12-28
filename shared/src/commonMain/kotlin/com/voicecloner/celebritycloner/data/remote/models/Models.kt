@@ -52,6 +52,7 @@ data class JobModel(
     val id: String? = null,
     @SerialName("voice_id") val voiceId: Long? = null,
     val type: String? = null,
+    val title: String? = null,
     val transcript: String? = null,
     val tags: List<String> = emptyList(),
     val status: String? = null,
@@ -120,6 +121,17 @@ data class Profile(
 ) {
     val remainingCredits: Int get() = credits - usedCredits
 }
+
+@Serializable
+data class CreditTransaction(
+    val id: Long? = null,
+    val delta: Int = 0,
+    val reason: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class RewardClaimRow(@SerialName("next_available_at") val nextAvailableAt: String? = null)
 
 @Serializable
 data class CalculateCostRequest(val characterCount: Int)

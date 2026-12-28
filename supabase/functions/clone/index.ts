@@ -4,7 +4,7 @@ import { createModel } from "../_shared/fishaudio.ts";
 
 const CLONE_COST = 20;
 
-function decodeBase64(s: string): Uint8Array {
+function decodeBase64(s: string): Uint8Array<ArrayBuffer> {
   const bin = atob(s);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -22,6 +22,9 @@ async function handler(req: Request): Promise<Response> {
   const base64 = body?.referenceAudioBase64 as string | undefined;
   if (!name) return badRequest("name is required");
   if (!base64) return badRequest("referenceAudioBase64 is required");
+  // ~60 s of AAC is about 1 MB; reject anything far larger before decoding.
+  if (base64.length > 7_000_000) return badRequest("reference audio is too large (max ~5 MB)");
+  if (name.length > 60) return badRequest("name is longer than 60 characters");
 
   const service = createServiceClient();
 
@@ -37,6 +40,7 @@ async function handler(req: Request): Promise<Response> {
     id: jobId,
     user_id: user.id,
     type: "clone",
+    title: name,
     transcript: name,
     status: "processing",
   });
@@ -47,6 +51,7 @@ async function handler(req: Request): Promise<Response> {
       .from("voices")
       .insert({
         type: "tts",
+        owner_id: user.id, // private to the user who cloned it
         name,
         fish_model_id: model.id,
         is_active: true,
