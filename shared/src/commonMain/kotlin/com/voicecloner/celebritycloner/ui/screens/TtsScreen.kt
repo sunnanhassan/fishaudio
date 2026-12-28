@@ -75,6 +75,7 @@ import com.voicecloner.celebritycloner.domain.emotionMarker
 import com.voicecloner.celebritycloner.domain.emotionTags
 import com.voicecloner.celebritycloner.domain.insertAt
 import com.voicecloner.celebritycloner.platform.createAudioPlayer
+import com.voicecloner.celebritycloner.platform.Telemetry
 import com.voicecloner.celebritycloner.ui.components.AppSearchField
 import com.voicecloner.celebritycloner.ui.components.LocalReconnects
 import com.voicecloner.celebritycloner.ui.components.ScreenHeader
@@ -127,6 +128,7 @@ class TtsViewModel(
     private val jobRepo: JobRepository,
     private val draft: TtsDraft,
     private val appScope: CoroutineScope,
+    private val telemetry: Telemetry? = null,
 ) {
     private val _state = MutableStateFlow(TtsState())
     val state: StateFlow<TtsState> = _state
@@ -205,6 +207,7 @@ class TtsViewModel(
         _state.update { it.copy(generating = true, error = null, result = null) }
         return appScope.launch {
             val r = jobRepo.tts(s.text.trim(), s.selectedVoiceId, s.title.trim(), s.speed, s.format)
+            telemetry?.ttsGenerate(s.text.length, s.speed, s.format, when { r is ApiResult.Success -> "ok"; (r as ApiResult.Error).status == 402 -> "no_credits"; else -> "error" })
             _state.update {
                 when (r) {
                     is ApiResult.Success -> it.copy(generating = false, result = r.data)

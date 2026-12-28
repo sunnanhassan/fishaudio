@@ -17,17 +17,28 @@ import com.voicecloner.celebritycloner.ui.components.ErrorView
 import com.voicecloner.celebritycloner.ui.components.onboarding.Waveform
 import com.voicecloner.celebritycloner.ui.navigation.Route
 import org.koin.compose.koinInject
+import com.voicecloner.celebritycloner.platform.PushRegistrar
+import com.voicecloner.celebritycloner.platform.Telemetry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun SplashScreen(onDone: (Route) -> Unit) {
     val authRepo = koinInject<AuthRepository>()
+    val telemetry = koinInject<Telemetry>()
+    val push = koinInject<PushRegistrar>()
+    val appScope = koinInject<CoroutineScope>()
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(attempt) {
         error = null
         when (val r = authRepo.ensureSession()) {
-            is ApiResult.Success -> onDone(if (authRepo.hasOnboarded) Route.Home else Route.Onboarding)
+            is ApiResult.Success -> {
+                telemetry.setUserId(r.data.user?.id)
+                appScope.launch { push.register() } // background; never delays the app
+                onDone(if (authRepo.hasOnboarded) Route.Home else Route.Onboarding)
+            }
             is ApiResult.Error -> error = r.message
         }
     }

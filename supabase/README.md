@@ -21,7 +21,21 @@ supabase functions serve --env-file .env   # run Edge Functions locally
 Create `supabase/.env` with (never commit it):
 ```
 FISH_AUDIO_API_KEY=your_fish_audio_api_key
+# Firebase App Check (leave APP_CHECK_ENFORCE unset or false until the app ships with Firebase)
+APP_CHECK_ENFORCE=true
+FIREBASE_PROJECT_NUMBER=123456789012
 ```
+
+## Firebase App Check
+`tts`, `clone`, `reward-claim` and `sync-premium` reject calls without a valid
+`X-Firebase-AppCheck` token when `APP_CHECK_ENFORCE=true` (403 `app_check_failed`).
+Debug builds use the App Check debug provider: copy the debug token from logcat
+(`DebugAppCheckProvider`) into Firebase console > App Check > Manage debug tokens.
+
+## Push tokens
+`push_tokens` (migration 0005) stores each device's FCM token; users can only write their
+own. Sending notifications needs a Firebase service account in the function secrets
+(follow-up).
 
 ## Edge Functions
 | Function | Purpose | Needs Fish Audio |

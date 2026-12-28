@@ -47,6 +47,8 @@ import com.voicecloner.celebritycloner.domain.ApiResult
 import com.voicecloner.celebritycloner.domain.formatClock
 import com.voicecloner.celebritycloner.platform.AudioRecorder
 import com.voicecloner.celebritycloner.platform.MicPermission
+import com.voicecloner.celebritycloner.platform.Telemetry
+import com.voicecloner.celebritycloner.platform.rememberNotificationPermissionRequest
 import com.voicecloner.celebritycloner.platform.createAudioRecorder
 import com.voicecloner.celebritycloner.platform.rememberMicPermission
 import com.voicecloner.celebritycloner.ui.components.ScreenHeader
@@ -92,6 +94,7 @@ class CloneViewModel(
     private val jobRepo: JobRepository,
     private val appScope: CoroutineScope,
     private val recorder: AudioRecorder = createAudioRecorder(),
+    private val telemetry: Telemetry? = null,
 ) {
     private val _state = MutableStateFlow(CloneState())
     val state: StateFlow<CloneState> = _state
@@ -154,8 +157,10 @@ class CloneViewModel(
         val s = _state.value
         if (!s.canSubmit) return null
         _state.update { it.copy(phase = ClonePhase.Uploading, error = null) }
+        telemetry?.cloneStart(s.seconds)
         return appScope.launch {
             val r = jobRepo.clone(s.name.trim(), s.audio!!)
+            telemetry?.cloneResult(when { r is ApiResult.Success -> "ok"; (r as ApiResult.Error).status == 402 -> "no_credits"; else -> "error" })
             _state.update {
                 when (r) {
                     is ApiResult.Success -> it.copy(phase = ClonePhase.Done, voiceName = s.name.trim(), voiceId = r.data.voiceId, audio = null)
@@ -175,6 +180,7 @@ fun CloneScreen(onGetCredits: () -> Unit, onUseVoice: (voiceId: Long?) -> Unit) 
     val vm = koinInject<CloneViewModel>()
     val state by vm.state.collectAsState()
     val mic = rememberMicPermission()
+    val askNotifications = rememberNotificationPermissionRequest()
 
     DisposableEffect(Unit) { onDispose { vm.cancelRecording() } }
     LaunchedEffect(state.phase) {
@@ -291,7 +297,7 @@ fun CloneScreen(onGetCredits: () -> Unit, onUseVoice: (voiceId: Long?) -> Unit) 
         } else {
             PillButton(
                 "Create voice · $CLONE_COST credits",
-                { vm.submit() },
+                { vm.submit()?.let { askNotifications() } }, // ask in context: they're waiting on a result
                 enabled = state.canSubmit,
                 container = ColorPrimary,
                 content = Color.White,

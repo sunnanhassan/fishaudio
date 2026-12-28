@@ -2,7 +2,7 @@
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(32);
 
 -- Two users. The signup trigger creates their profiles (10 credits each).
 insert into auth.users (id, email) values
@@ -77,6 +77,22 @@ select throws_ok(
 select throws_ok(
   $$ select public.claim_reward_ad('11111111-1111-1111-1111-111111111111') $$,
   '42501', null, 'A cannot call claim_reward_ad directly');
+
+-- Push tokens: own rows only.
+select lives_ok(
+  $$ insert into public.push_tokens (token, user_id) values ('tok-a', '11111111-1111-1111-1111-111111111111') $$,
+  'A can register their own push token');
+select throws_ok(
+  $$ insert into public.push_tokens (token, user_id) values ('tok-b', '22222222-2222-2222-2222-222222222222') $$,
+  '42501', null, 'A cannot register a token for B');
+reset role;
+insert into public.push_tokens (token, user_id) values ('tok-b-real', '22222222-2222-2222-2222-222222222222');
+set local role authenticated;
+select is((select count(*)::int from public.push_tokens), 1, 'A sees only their own push tokens');
+update public.push_tokens set user_id = '11111111-1111-1111-1111-111111111111' where token = 'tok-b-real';
+reset role;
+select is((select user_id::text from public.push_tokens where token = 'tok-b-real'), '22222222-2222-2222-2222-222222222222', 'A cannot take over B''s push token');
+set local role authenticated;
 
 -- Allowed: rename and delete own job; deleting B's job silently affects nothing.
 update public.jobs set title = 'Renamed' where id = 'aaaaaaaa-0000-0000-0000-000000000001';

@@ -23,6 +23,14 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.voicecloner.celebritycloner.platform.Telemetry
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,6 +105,7 @@ fun SettingsScreen(onOpenCredits: () -> Unit, onOpenPaywall: () -> Unit) {
 
         SettingsRow(Icons.Filled.Star, "Rate app") { uri.openUri(RATE_URL) }
         SettingsRow(Icons.Filled.Palette, "App theme", "Dark") {}
+        TelemetryRow()
         SettingsRow(Icons.Filled.Description, "Terms of use") { uri.openUri(TERMS_URL) }
         SettingsRow(Icons.Filled.Security, "Privacy policy") { uri.openUri(PRIVACY_URL) }
         SettingsRow(Icons.Filled.Email, "Contact us") { uri.openUri(CONTACT_URL) }
@@ -106,6 +115,25 @@ fun SettingsScreen(onOpenCredits: () -> Unit, onOpenPaywall: () -> Unit) {
 
         Spacer(Modifier.height(24.dp))
         Text("Speech AI · v1.0.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Opt-out for analytics and crash reports; stored on the device. */
+@Composable
+private fun TelemetryRow() {
+    val telemetry = koinInject<Telemetry>()
+    var on by remember { mutableStateOf(telemetry.enabled) }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(ColorSurface)
+            .toggleable(value = on, role = Role.Switch, onValueChange = { on = it; telemetry.enabled = it }).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Insights, contentDescription = null, tint = ColorPrimary)
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+            Text("Share usage and crash reports", style = MaterialTheme.typography.titleMedium)
+            Text("Helps us fix bugs. Never includes your text or audio.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+        Switch(checked = on, onCheckedChange = null)
     }
 }
 

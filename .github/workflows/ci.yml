@@ -61,7 +61,7 @@ jobs:
         run: deno check */index.ts
       - name: Deno unit tests
         working-directory: supabase/functions
-        run: deno test
+        run: deno test --allow-env --allow-net
       - uses: supabase/setup-cli@v1
         with:
           version: latest

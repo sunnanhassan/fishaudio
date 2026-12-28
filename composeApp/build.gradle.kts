@@ -7,6 +7,16 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+// Firebase is optional until composeApp/google-services.json exists (download it from the
+// Firebase console). Without it the app builds and runs with analytics/crash/push turned off.
+val hasFirebaseConfig = file("google-services.json").exists()
+if (hasFirebaseConfig) {
+    apply(plugin = libs.plugins.googleServices.get().pluginId)
+    apply(plugin = libs.plugins.firebaseCrashlytics.get().pluginId)
+} else {
+    logger.lifecycle("composeApp: no google-services.json, building without Firebase.")
+}
+
 kotlin {
     androidTarget {
         compilerOptions {
@@ -19,6 +29,8 @@ kotlin {
             implementation(project(":shared"))
             implementation(libs.androidx.activity.compose)
             implementation(libs.koin.android)
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.messaging)
         }
     }
 }

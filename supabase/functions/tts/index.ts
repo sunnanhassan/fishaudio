@@ -6,7 +6,8 @@ import { tts as fishTts } from "../_shared/fishaudio.ts";
 async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return handleOptions();
 
-  const { user } = await requireUser(req);
+  const { user, denied } = await requireUser(req);
+  if (denied) return denied;
   if (!user) return unauthorized();
 
   const body = await req.json().catch(() => null);

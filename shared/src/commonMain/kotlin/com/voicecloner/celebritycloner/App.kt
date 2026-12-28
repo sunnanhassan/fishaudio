@@ -1,4 +1,4 @@
-﻿package com.voicecloner.celebritycloner
+package com.voicecloner.celebritycloner
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.voicecloner.celebritycloner.domain.TtsDraft
+import com.voicecloner.celebritycloner.platform.Telemetry
 import com.voicecloner.celebritycloner.platform.NetworkMonitor
 import com.voicecloner.celebritycloner.platform.PlatformBackHandler
 import com.voicecloner.celebritycloner.ui.components.LocalReconnects
@@ -74,12 +75,25 @@ fun App(onExit: () -> Unit = {}) {
             is Route.Onboarding -> {
                 val authRepo = koinInject<AuthRepository>()
                 val jobRepo = koinInject<JobRepository>()
+                val telemetry = koinInject<Telemetry>()
                 val vm = remember {
-                    OnboardingViewModel(
+                    lateinit var created: OnboardingViewModel
+                    created = OnboardingViewModel(
                         synthesize = { text -> (jobRepo.tts(text, null) as? ApiResult.Success)?.data?.audioUrl },
-                        onFinished = { authRepo.hasOnboarded = true; navigator.resetTo(Route.Home) },
+                        onFinished = {
+                            telemetry.onboardingComplete(created.state.value.goalId, created.state.value.planId)
+                            authRepo.hasOnboarded = true
+                            navigator.resetTo(Route.Home)
+                        },
                     )
+                    created
                 }
+                val step by vm.state.collectAsState()
+                LaunchedEffect(step.step) {
+                    telemetry.onboardingStep(step.step.name.lowercase())
+                    if (step.step == com.voicecloner.celebritycloner.ui.screens.onboarding.OnboardingStep.Paywall) telemetry.paywallView("onboarding")
+                }
+                LaunchedEffect(step.planId) { if (step.step == com.voicecloner.celebritycloner.ui.screens.onboarding.OnboardingStep.Paywall) telemetry.planSelect(step.planId, "onboarding") }
                 OnboardingScreen(vm, onExitApp = onExit)
             }
             else -> MainScaffold(navigator = navigator, route = route, stackSize = backStack.size, onExit = onExit)
@@ -160,7 +174,11 @@ private fun MainScaffold(navigator: Navigator, route: Route, stackSize: Int, onE
                 )
                 is Route.Library -> LibraryScreen()
                 is Route.Credits -> CreditsScreen(onGoPremium = { navigator.navigate(Route.Paywall) })
-                is Route.Paywall -> PaywallScreen()
+                is Route.Paywall -> {
+                    val telemetry = koinInject<Telemetry>()
+                    LaunchedEffect(Unit) { telemetry.paywallView("settings") }
+                    PaywallScreen()
+                }
                 is Route.Settings -> SettingsScreen(
                     onOpenCredits = { navigator.navigate(Route.Credits) },
                     onOpenPaywall = { navigator.navigate(Route.Paywall) },

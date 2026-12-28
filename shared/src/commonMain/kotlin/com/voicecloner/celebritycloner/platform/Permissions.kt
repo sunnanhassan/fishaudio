@@ -13,6 +13,10 @@ interface MicPermissionController {
     fun openAppSettings()
 }
 
+/** Asks for notification permission (Android 13+) when called; denying is fine. */
+@Composable
+expect fun rememberNotificationPermissionRequest(): () -> Unit
+
 /** Re-checks when the app returns to the foreground (e.g. after the user changes it in Settings). */
 @Composable
 expect fun rememberMicPermission(): MicPermissionController

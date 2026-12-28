@@ -36,9 +36,14 @@ import io.ktor.http.contentType
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+const val APP_CHECK_HEADER = "X-Firebase-AppCheck"
+
 suspend inline fun <reified T> HttpResponse.decode(): T {
     if (status.value !in 200..299) {
         val err = runCatching { body<GeneralErrorResponse>() }.getOrNull()
+        if (err?.error == "app_check_failed") {
+            throw ApiException(status.value, "This copy of the app couldn't be verified. Install it from Google Play and try again.")
+        }
         throw ApiException(status.value, err?.error ?: err?.msg ?: err?.message ?: err?.detail ?: err?.errorDescription ?: "HTTP ${status.value}")
     }
     return body()
@@ -59,10 +64,17 @@ class ApiClient(
      */
     var onUnauthorized: (suspend (failedToken: String?) -> Boolean)? = null
 
+    /** Supplies the Firebase App Check token; null token or provider means the header is omitted. */
+    var appCheckTokenProvider: (suspend () -> String?)? = null
+
     init {
         // Expired access token: refresh once and replay the request. The replay's result is returned
         // as-is, so a second 401 surfaces as an error instead of looping. Auth endpoints are skipped.
         client.plugin(HttpSend).intercept { request ->
+            // Edge Functions check App Check (when enforced) so only this app can spend credits.
+            if (request.url.buildString().startsWith(functions)) {
+                appCheckTokenProvider?.invoke()?.let { request.headers[APP_CHECK_HEADER] = it }
+            }
             val call = execute(request)
             val recover = onUnauthorized
             if (call.response.status.value != 401 || recover == null || request.url.buildString().startsWith(auth)) {
@@ -173,6 +185,20 @@ class ApiClient(
         val response = client.get(url)
         if (response.status.value !in 200..299) throw ApiException(response.status.value, "Download failed (HTTP ${response.status.value})")
         return response.body()
+    }
+
+    /** Upserts this device's push token for the signed-in user (RLS: own rows only). */
+    suspend fun registerPushToken(token: String, platform: String = "android") {
+        client.post("$rest/push_tokens") {
+            headers()
+            parameter("on_conflict", "token")
+            header("Prefer", "resolution=merge-duplicates,return=minimal")
+            setBody(buildJsonObject {
+                put("token", token)
+                put("user_id", session.userId)
+                put("platform", platform)
+            })
+        }.decode<Unit>()
     }
 
     suspend fun getProfile(): Profile? =

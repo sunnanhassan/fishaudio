@@ -39,6 +39,7 @@ import com.voicecloner.celebritycloner.data.remote.models.Profile
 import com.voicecloner.celebritycloner.data.repository.CreditRepository
 import com.voicecloner.celebritycloner.domain.ApiResult
 import com.voicecloner.celebritycloner.domain.formatClock
+import com.voicecloner.celebritycloner.platform.Telemetry
 import com.voicecloner.celebritycloner.domain.relativeTime
 import com.voicecloner.celebritycloner.domain.secondsUntil
 import com.voicecloner.celebritycloner.ui.components.ErrorView
@@ -59,7 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import org.koin.compose.koinInject
 
-class CreditsViewModel(private val creditRepo: CreditRepository) {
+class CreditsViewModel(private val creditRepo: CreditRepository, private val telemetry: Telemetry? = null) {
     private val _profile = MutableStateFlow<Profile?>(null)
     val profile: StateFlow<Profile?> = _profile
     private val _history = MutableStateFlow<List<CreditTransaction>>(emptyList())
@@ -92,9 +93,10 @@ class CreditsViewModel(private val creditRepo: CreditRepository) {
                 val d = r.data
                 _rewardAt.value = d.nextAvailableAt
                 _message.value = if (d.success == true) "+${d.creditsGranted ?: 0} credits added" else "Not available yet."
+                telemetry?.rewardClaim(if (d.success == true) "ok" else "cooldown")
                 load()
             }
-            is ApiResult.Error -> _message.value = r.message
+            is ApiResult.Error -> { _message.value = r.message; telemetry?.rewardClaim("error") }
         }
         _claiming.value = false
     }

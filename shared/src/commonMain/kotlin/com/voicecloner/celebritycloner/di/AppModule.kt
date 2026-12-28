@@ -16,6 +16,10 @@ import com.voicecloner.celebritycloner.ui.navigation.Navigator
 import com.voicecloner.celebritycloner.domain.TtsDraft
 import com.voicecloner.celebritycloner.platform.createKeyValueStore
 import com.voicecloner.celebritycloner.platform.createNetworkMonitor
+import com.voicecloner.celebritycloner.platform.PushRegistrar
+import com.voicecloner.celebritycloner.platform.Telemetry
+import com.voicecloner.celebritycloner.platform.appCheckToken
+import com.voicecloner.celebritycloner.platform.createTelemetrySink
 import com.voicecloner.celebritycloner.ui.screens.CreditsViewModel
 import com.voicecloner.celebritycloner.ui.screens.HomeViewModel
 import com.voicecloner.celebritycloner.ui.screens.LibraryViewModel
@@ -43,10 +47,12 @@ val appModule: Module = module {
     single { defaultSupabaseConfig() }
     single { SessionManager() }
     single { createHttpClient() }
-    single { ApiClient(get(), get(), get()) }
+    single { ApiClient(get(), get(), get()).apply { appCheckTokenProvider = { appCheckToken() } } }
     single { RealtimeClient(get(), get(), get()) }
     single { createKeyValueStore() }
     single { createNetworkMonitor() }
+    single { Telemetry(createTelemetrySink(), get()) }
+    single { PushRegistrar(get(), get(), get()) }
     single { AuthRepository(get(), get(), get()) }
     single { VoiceRepository(get(), get()) }
     single { TtsDraft() }
@@ -59,10 +65,10 @@ val appModule: Module = module {
     factory { VoiceListViewModel(get()) }
     // Outlives screens so paid jobs (TTS, clone) finish even if the user navigates away.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
-    single { TtsViewModel(get(), get(), get(), get(), get()) }
-    single { CloneViewModel(get(), get()) }
+    single { TtsViewModel(get(), get(), get(), get(), get(), get()) }
+    single { CloneViewModel(get(), get(), telemetry = get()) }
     factory { LibraryViewModel(get()) }
-    factory { CreditsViewModel(get()) }
+    factory { CreditsViewModel(get(), get()) }
 }
 
 fun initKoin(configure: KoinApplication.() -> Unit = {}) {
