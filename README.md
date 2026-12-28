@@ -1,6 +1,6 @@
 # fishaudio
 
-**Fish Audio – AI Voice Cloning**: a voice-clone + TTS Android app (package `com.voicecloner.celebritycloner`), rebuilt from the "Speech AI" app
+**Clonify: AI Voice Clone & TTS**: a voice-clone + TTS Android app (package `com.voicecloner.celebritycloner`), rebuilt from the "Speech AI" app
 as a new, original project on the same stack: Kotlin Multiplatform + Compose Multiplatform, with
 Fish Audio as the voice engine and Supabase as the backend.
 

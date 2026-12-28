@@ -16,7 +16,7 @@
     <application
         android:name=".SpeechAiApplication"
         android:allowBackup="false"
-        android:label="Fish Audio"
+        android:label="Clonify"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar">

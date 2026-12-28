@@ -1,4 +1,4 @@
-# Supabase backend — Fish Audio – AI Voice Cloning
+# Supabase backend — Clonify: AI Voice Clone & TTS
 
 ## Layout
 - `migrations/0001_init.sql` — schema, RLS, credit-ledger functions.
