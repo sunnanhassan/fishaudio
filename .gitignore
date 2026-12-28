@@ -29,3 +29,6 @@ captures/
 # Project-specific (don't commit the original APK or tool state)
 Speech+AI+*.xapk
 .commandcode/
+
+# Graphify working files (the shareable report and HTML live in docs/graphify/)
+graphify-out/
