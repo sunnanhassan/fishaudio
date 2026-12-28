@@ -11,7 +11,7 @@ import java.io.IOException
 
 actual fun createAudioFiles(): AudioFiles = AndroidAudioFiles()
 
-private const val FOLDER = "Speech AI"
+private const val FOLDER = "Fish Audio"
 
 private class AndroidAudioFiles : AudioFiles {
     private val context get() = AppContextHolder.context

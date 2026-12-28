@@ -114,7 +114,7 @@ fun SettingsScreen(onOpenCredits: () -> Unit, onOpenPaywall: () -> Unit) {
         }
 
         Spacer(Modifier.height(24.dp))
-        Text("Speech AI · v1.0.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Fish Audio – AI Voice Cloning · v1.0.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

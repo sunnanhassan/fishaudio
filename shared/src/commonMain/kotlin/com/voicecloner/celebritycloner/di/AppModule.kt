@@ -34,7 +34,8 @@ import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-data class AppConfig(val appName: String = "Speech AI")
+// Store listing title (Play limit: 30 chars). The launcher label is the short "Fish Audio".
+data class AppConfig(val appName: String = "Fish Audio – AI Voice Cloning")
 
 // Platform-specific defaults (Android emulator uses 10.0.2.2 to reach the host).
 private fun defaultSupabaseConfig() = SupabaseConfig(

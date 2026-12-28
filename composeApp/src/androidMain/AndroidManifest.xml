@@ -16,7 +16,7 @@
     <application
         android:name=".SpeechAiApplication"
         android:allowBackup="false"
-        android:label="Speech AI"
+        android:label="Fish Audio"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
